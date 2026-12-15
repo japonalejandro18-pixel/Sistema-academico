@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema académico</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #1f2937;
+        }
+        .container { width: min(1100px, 94%); margin: 35px auto; }
+        header {
+            background: #173b67;
+            color: white;
+            padding: 26px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+        }
+        header h1 { margin: 0 0 8px; }
+        header p { margin: 0; color: #e3edf9; }
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(20, 40, 70, .07);
+            margin-bottom: 22px;
+        }
+        h2 { margin-top: 0; color: #173b67; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        label { display: block; font-weight: bold; margin-bottom: 7px; }
+        input {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        input:focus { outline: 2px solid #9bc2ee; border-color: #3978b9; }
+        .hint { color: #64748b; font-size: 13px; margin-top: 5px; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .primary { background: #1769aa; color: white; }
+        .secondary { background: #e8eef5; color: #173b67; }
+        .danger { background: #fee2e2; color: #991b1b; }
+        .alert {
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: #fff1f2;
+            color: #9f1239;
+            margin-bottom: 16px;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+        .metric { background: #f5f8fc; padding: 16px; border-radius: 10px; }
+        .metric span { display: block; color: #64748b; font-size: 14px; }
+        .metric strong { display: block; font-size: 27px; margin-top: 5px; color: #173b67; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 850px; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #edf3fa; color: #173b67; }
+        .status { font-weight: bold; }
+        .approved { color: #15803d; }
+        .failed { color: #b91c1c; }
+        .empty { color: #64748b; text-align: center; padding: 25px; }
+        @media (max-width: 650px) {
+            .form-grid, .summary { grid-template-columns: 1fr; }
+            .container { margin: 18px auto; }
+            .card { padding: 17px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Sistema de rendimiento académico</h1>
+        <p>Registro de estudiantes, cálculo de promedios y control de aprobación.</p>
+    </header>
+
+    <section class="card">
+        <h2>Ingresar estudiante</h2>
+        {% if error %}
+            <div class="alert">{{ error }}</div>
+        {% endif %}
+        <form method="POST" action="{{ url_for('index') }}">
+            <div class="form-grid">
+                <div>
+                    <label for="nombre">Nombre y apellido</label>
+                    <input type="text" id="nombre" name="nombre" placeholder="Ej. Juan Pérez" required>
+                </div>
+                <div>
+                    <label for="asistencia">Puntaje de asistencia</label>
+                    <input type="number" id="asistencia" name="asistencia" min="0" max="100" step="any" placeholder="Ej. 85" required>
+                    <div class="hint">Se requiere un mínimo de 75 puntos.</div>
+                </div>
+                <div>
+                    <label for="nota_medio">Nota de medio ciclo</label>
+                    <input type="number" id="nota_medio" name="nota_medio" min="0" max="10" step="any" placeholder="Ej. 8.5" required>
+                </div>
+                <div>
+                    <label for="nota_fin">Nota de fin de ciclo</label>
+                    <input type="number" id="nota_fin" name="nota_fin" min="0" max="10" step="any" placeholder="Ej. 7.5" required>
+                </div>
+                <div>
+                    <label for="nota_recuperacion">Nota de recuperación</label>
+                    <input type="number" id="nota_recuperacion" name="nota_recuperacion" min="0" max="10" step="any"
+                           placeholder="Solo si el promedio está entre 4 y menos de 7">
+                    <div class="hint">Déjela vacía si no corresponde rendir recuperación.</div>
+                </div>
+            </div>
+            <div class="actions">
+                <button type="submit" class="primary">Agregar estudiante</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Resumen general</h2>
+        <div class="summary">
+            <div class="metric"><span>Estudiantes ingresados</span><strong>{{ total }}</strong></div>
+            <div class="metric"><span>Estudiantes aprobados</span><strong>{{ aprobados }}</strong></div>
+            <div class="metric"><span>Estudiantes reprobados</span><strong>{{ reprobados }}</strong></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Resultados de los estudiantes</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N.º</th>
+                        <th>Estudiante</th>
+                        <th>Medio ciclo</th>
+                        <th>Fin de ciclo</th>
+                        <th>Asistencia</th>
+                        <th>Promedio</th>
+                        <th>Prom. recuperación</th>
+                        <th>Resultado</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for e in estudiantes %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ e.nombre }}</td>
+                        <td>{{ "%.2f"|format(e.nota_medio) }}</td>
+                        <td>{{ "%.2f"|format(e.nota_fin) }}</td>
+                        <td>{{ "%.2f"|format(e.asistencia) }}</td>
+                        <td>{{ "%.2f"|format(e.promedio) if e.promedio is not none else "—" }}</td>
+                        <td>{{ "%.2f"|format(e.promedio_recuperacion) if e.promedio_recuperacion is not none else "—" }}</td>
+                        <td class="status {{ 'approved' if e.resultado == 'Aprobado' else 'failed' }}">{{ e.resultado }}</td>
+                        <td>{{ e.detalle }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="9" class="empty">Todavía no se han ingresado estudiantes.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if estudiantes %}
+        <form method="POST" action="{{ url_for('limpiar') }}" class="actions"
+              onsubmit="return confirm('¿Está seguro de que desea borrar todos los registros?');">
+            <button type="submit" class="danger">Limpiar registros</button>
+        </form>
+        {% endif %}
+    </section>
+</div>
+</body>
+</html>
